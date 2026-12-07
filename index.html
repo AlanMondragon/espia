@@ -140,7 +140,7 @@ input{width:100%;font:inherit;font-size:1.2rem;text-align:center;padding:12px;bo
 
 <script>
 /* ============ CONFIGURACIÓN: EDITA AQUÍ ============ */
-const ENLACE_DRIVE = "PEGA_AQUI_TU_ENLACE";   // <-- tu enlace de Drive entre las comillas
+const ENLACE_DRIVE = "https://drive.google.com/drive/folders/1xQ0xFdqZzkrbfBVv1LmJYNxIapSJ6CLp?usp=sharing";
 const CODIGO  = "0607";
 const COLORES = ["verde"];
 const ESPOSA  = ["agata","agatita"];
@@ -419,7 +419,7 @@ function final(){
 }
 let ultimo=0;
 function abrirCarpeta(){
-  if(!/^https?:\/\//.test(ENLACE_DRIVE)) return aviso("m6","Falta pegar el enlace de Drive en el código.","mal");
+  if(!/^https?:\/\//.test(ENLACE_DRIVE)) return aviso("m6","calma.","mal");
   aviso("m6","Abriendo Misterio...","bien");
   $("enlace").href=ENLACE_DRIVE; $("enlace").hidden=false;
   window.open(ENLACE_DRIVE,"_blank","noopener");
