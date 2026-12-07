@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Operación Misterio</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;background:radial-gradient(circle at 50% -10%,#1b3150,#04070c 65%);color:#d8f3ff;font-family:"Courier New",monospace;display:flex;flex-direction:column;align-items:center;padding:12px;user-select:none;-webkit-user-select:none;overflow-x:hidden}
+body:after{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,#0003 3px 4px)}
+body.alarma{animation:alarma .35s 3}
+@keyframes alarma{50%{background:#5a0812}}
+#hud{display:none;width:100%;max-width:460px;justify-content:space-between;align-items:center;font-size:.8rem;color:#7fb8d8;margin-bottom:8px}
+#hud button{background:none;border:1px solid #2d5575;border-radius:6px;color:inherit;padding:4px 10px}
+#radio{display:none;width:100%;max-width:460px;background:#07131f;border-left:4px solid #4dffa6;padding:10px;font-size:.85rem;line-height:1.4;min-height:66px;margin-bottom:10px}
+.pantalla{display:none;width:100%;max-width:460px;text-align:center;animation:entra .6s}
+.pantalla.activa{display:block}
+@keyframes entra{from{opacity:0;transform:scale(1.08);filter:blur(6px)}}
+h1{font-size:2rem;color:#4dffa6;letter-spacing:4px;text-shadow:0 0 18px #4dffa6;margin:14px 0}
+h2{font-size:1.1rem;color:#4dffa6;margin-bottom:8px}
+p{line-height:1.5;margin-bottom:12px;font-size:.92rem}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+.btn{background:#4dffa6;color:#03140b;border:0;border-radius:8px;padding:14px 24px;font-weight:bold;margin:4px}
+.btn.sec{background:transparent;color:#7fb8d8;border:1px solid #2d5575;padding:8px 14px;font-size:.8rem}
+.msg{min-height:1.5em;margin:10px 0;font-weight:bold}
+.mal{color:#ff5c6c}.bien{color:#4dffa6}
+.tiembla{animation:tiembla .4s}
+@keyframes tiembla{25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+[hidden]{display:none!important}
+#cables svg{display:block}
+canvas{width:100%;max-width:420px;border:2px solid #24527a;border-radius:12px;background:#08101a;touch-action:none;box-shadow:0 0 40px #0a84ff33}
+
+#tablero{display:grid;grid-template-columns:52px minmax(0,300px) 52px;grid-template-rows:repeat(3,auto);justify-content:center;align-items:center;margin-bottom:6px}
+#tablero>div{font-size:2rem;grid-column:1}
+#tablero small{display:block;font-size:.65rem;color:#4dffa6}
+#tablero #cables{grid-column:2;grid-row:1/4;font-size:1rem}
+#cables{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#0b1a28;padding:6px;border-radius:12px}
+#cables button{aspect-ratio:1;min-width:0;min-height:0;overflow:hidden;background:#102335;border:0;border-radius:6px;padding:0}
+#cables svg{width:100%;height:100%;transition:transform .2s;stroke:#5b7388;stroke-width:16;fill:none}
+#cables .luz svg{stroke:#4dffa6;filter:drop-shadow(0 0 4px #4dffa6)}
+
+#fuerte{background:linear-gradient(145deg,#6b7682,#232a32);border:8px solid #151a20;border-radius:18px;padding:18px;box-shadow:0 20px 60px #000,inset 0 0 30px #0008}
+#leds{display:flex;gap:14px;justify-content:center;margin-bottom:10px}
+#leds i{width:14px;height:14px;border-radius:50%;background:#ff4d5e;box-shadow:0 0 10px #ff4d5e}
+#leds i.ok{background:#4dffa6;box-shadow:0 0 12px #4dffa6}
+#rueda{width:96px;height:96px;margin:0 auto 14px;border-radius:50%;border:10px dashed #dbe3ea;background:radial-gradient(#9aa6b2,#2b333c);transition:transform .7s cubic-bezier(.3,1.6,.5,1)}
+#visor{background:#04140b;color:#4dffa6;font-size:2rem;letter-spacing:12px;padding:10px;border-radius:8px;margin-bottom:14px}
+#teclado{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:260px;margin:0 auto}
+#teclado button{padding:13px;font-size:1.3rem;border-radius:8px;border:0;background:#c9d2da;color:#111;box-shadow:0 4px 0 #6d7680}
+#teclado button:active{transform:translateY(3px);box-shadow:none;background:#4dffa6}
+input{width:100%;font:inherit;font-size:1.2rem;text-align:center;padding:12px;border-radius:8px;border:2px solid #4dffa6;background:#04140b;color:#fff;margin-bottom:10px;user-select:text;-webkit-user-select:text}
+#fuerte.abierta{animation:abre 2s forwards;transform-origin:left}
+@keyframes abre{40%{transform:none;box-shadow:0 0 90px #ffd96a}100%{transform:perspective(900px) rotateY(-105deg);opacity:0}}
+
+#monitor{background:#111;border:12px solid #222;border-radius:16px;overflow:hidden;box-shadow:0 0 60px #1e90ff66;font-family:system-ui,sans-serif}
+#escritorio{position:relative;height:360px;background:linear-gradient(135deg,#071f3d,#1d5f9a 55%,#5fa3b4)}
+#carpeta{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:none;border:1px solid transparent;border-radius:8px;padding:10px 18px;color:#fff;text-shadow:0 1px 3px #000}
+#carpeta span{display:block;font-size:4.5rem;line-height:1.1}
+#carpeta.sel{background:#ffffff33;border-color:#fff8}
+#barra{display:flex;justify-content:space-between;background:#101820;color:#fff;padding:8px 12px;font-size:.85rem}
+#enlace{color:#4dffa6;display:inline-block;padding:8px}
+</style>
+</head>
+<body>
+<div id="hud"><span id="fase"></span><span id="crono">00:00</span><button id="sonido">🔊</button></div>
+<div id="radio"></div>
+
+<section class="pantalla activa" id="inicio">
+  <p style="margin-top:30px;color:#ff5c6c">▌ARCHIVO CLASIFICADO ▌</p>
+  <h1>OPERACIÓN<br>MISTERIO</h1>
+  <p>23:00 horas. Llueve sobre la mansión.<br>Dentro de una caja fuerte hay algo que fue guardado solo para ti.</p>
+  <p>Usa audífonos para una mejor experiencia 🎧</p>
+  <input id="alias" placeholder="Tu nombre de agente" maxlength="16">
+  <button class="btn" id="empezar">▶ INICIAR INFILTRACIÓN</button>
+</section>
+
+<section class="pantalla" id="n1">
+  <h2>🔌 Hackea el portón</h2>
+  <p>Toca las piezas para girarlas. Haz que la luz verde llegue del ⚡ al 🔒.</p>
+  <div id="tablero">
+    <div style="grid-row:1">⚡<small>INICIO</small></div>
+    <div id="cables"></div>
+    <div style="grid-row:3;grid-column:3"><span id="candado">🔒</span><small>META</small></div>
+  </div>
+  <button class="btn sec" id="ayuda">💡 Ayúdame con una pieza</button>
+  <div class="msg" id="m1"></div>
+</section>
+
+<section class="pantalla" id="n2">
+  <h2>🔦 El jardín vigilado</h2>
+  <p>Arrastra el dedo (o usa las flechas) para moverte. Toma la 💳 tarjeta y llega a la 🚪. Evita las luces de los guardias; los arbustos te cubren.</p>
+  <canvas id="c2" width="400" height="460"></canvas>
+  <div class="msg" id="m2"></div>
+</section>
+
+<section class="pantalla" id="n3">
+  <h2>🚨 Pasillo de láseres</h2>
+  <p>Arrastra a tu agente hasta arriba sin tocar los rayos. Los rayos que parpadean se apagan un momento.</p>
+  <canvas id="c3" width="400" height="460"></canvas>
+  <div class="msg" id="m3"></div>
+</section>
+
+<section class="pantalla" id="n4">
+  <h2>🗝️ El despacho a oscuras</h2>
+  <p>Alumbra con tu linterna y encuentra los <b>3 fusibles</b> 🔋 para dar energía a la caja. ¡Cuidado con la batería!</p>
+  <canvas id="c4" width="400" height="420"></canvas>
+  <div class="msg" id="m4"></div>
+</section>
+
+<section class="pantalla" id="caja">
+  <h2>🔐 La caja fuerte</h2>
+  <div id="fuerte">
+    <div id="leds"><i></i><i></i><i></i></div>
+    <div id="rueda"></div>
+    <div id="paso1">
+      <p>Filtro 1 de 3: ingresa el código</p>
+      <div id="visor">____</div>
+      <div id="teclado"></div>
+    </div>
+    <div id="paso2" hidden>
+      <p id="pregunta"></p>
+      <input id="respuesta" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn" type="button" id="verificar">VERIFICAR</button>
+    </div>
+    <div class="msg" id="m5"></div>
+  </div>
+  <button class="btn sec" id="pista" hidden>Ver pista</button>
+</section>
+
+<section class="pantalla" id="compu">
+  <h2>🔓 ACCESO CONCEDIDO</h2>
+  <p id="resumen"></p>
+  <div id="monitor">
+    <div id="escritorio"><button id="carpeta"><span>📁</span>Misterio</button></div>
+    <div id="barra"><span>⊞ Inicio</span><span id="reloj"></span></div>
+  </div>
+  <div class="msg" id="m6">Doble clic en la carpeta</div>
+  <a id="enlace" target="_blank" rel="noopener" hidden>Si no se abrió, toca aquí</a>
+</section>
+
+<script>
+/* ============ CONFIGURACIÓN: EDITA AQUÍ ============ */
+const ENLACE_DRIVE = "PEGA_AQUI_TU_ENLACE";   // <-- tu enlace de Drive entre las comillas
+const CODIGO  = "0607";
+const COLORES = ["verde"];
+const ESPOSA  = ["agata","agatita"];
+const PISTAS  = ["","",""];   // pistas opcionales: código, color, nombre
+/* =================================================== */
+
+const $ = id => document.getElementById(id);
+const limpiar = t => t.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+let agente="Agente", nivel="inicio", inicio=0, fin=0, alarmas=0;
+
+/* ---- Sonido ---- */
+let ac, mudo=false, maestro;
+function audioOn(){
+  try{
+    ac = new (window.AudioContext||window.webkitAudioContext)();
+    maestro = ac.createGain(); maestro.connect(ac.destination);
+    // lluvia
+    const buf = ac.createBuffer(1, ac.sampleRate*2, ac.sampleRate), d = buf.getChannelData(0);
+    for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+    const ruido=ac.createBufferSource(), f=ac.createBiquadFilter(), g=ac.createGain();
+    ruido.buffer=buf; ruido.loop=true; f.type="lowpass"; f.frequency.value=900; g.gain.value=.05;
+    ruido.connect(f); f.connect(g); g.connect(maestro); ruido.start();
+    // latido de tensión
+    setInterval(()=>{ if(nivel!=="compu"){ beep(55,.12,"sine",.25); setTimeout(()=>beep(50,.12,"sine",.2),180); } },1300);
+  }catch(e){}
+}
+function beep(f=600,d=.1,tipo="square",vol=.05){
+  if(!ac) return;
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.type=tipo; o.frequency.value=f; g.gain.value=vol;
+  g.gain.exponentialRampToValueAtTime(.001, ac.currentTime+d);
+  o.connect(g); g.connect(maestro); o.start(); o.stop(ac.currentTime+d);
+}
+const exito = () => [600,800,1100].forEach((f,i)=>setTimeout(()=>beep(f,.2),i*130));
+$("sonido").onclick = () => { mudo=!mudo; if(maestro) maestro.gain.value=mudo?0:1; $("sonido").textContent=mudo?"🔇":"🔊"; };
+
+/* ---- Radio y navegación ---- */
+let escribiendo;
+function radio(t){
+  clearInterval(escribiendo); let i=0;
+  const texto="📻 CENTRAL: "+t.replace("{a}",agente);
+  escribiendo=setInterval(()=>{ $("radio").textContent=texto.slice(0,++i); if(i>=texto.length) clearInterval(escribiendo); },18);
+}
+const INTRO = {
+  n1:["FASE 1/5","{a}, el portón está cerrado. Puentea el panel eléctrico."],
+  n2:["FASE 2/5","Estás en el jardín. Dos guardias hacen ronda. No dejes que te vean."],
+  n3:["FASE 3/5","Cuidado, {a}. El pasillo tiene rayos láser."],
+  n4:["FASE 4/5","El despacho no tiene luz. La caja necesita 3 fusibles."],
+  caja:["FASE 5/5","Ahí está. Solo alguien que conozca bien al propietario puede abrirla."],
+  compu:["COMPLETADA","Excelente trabajo, {a}."]
+};
+function ir(id){
+  nivel=id;
+  document.querySelectorAll(".pantalla").forEach(p=>p.classList.toggle("activa",p.id===id));
+  $("fase").textContent=INTRO[id][0]; radio(INTRO[id][1]); window.scrollTo(0,0);
+  ({n1:iniciarCables,n2:iniciarJardin,n3:iniciarLaser,n4:iniciarDespacho,caja:()=>verPista(0),compu:final})[id]();
+}
+function pasar(id,msg){ nivel="espera"; exito(); if(msg) aviso(msg,"✔ ¡Superado!","bien"); setTimeout(()=>ir(id),1300); }
+function aviso(id,t,c){ $(id).textContent=t; $(id).className="msg "+(c||""); }
+function alarma(){
+  alarmas++; beep(880,.25,"sawtooth",.12); setTimeout(()=>beep(620,.35,"sawtooth",.12),250);
+  document.body.classList.remove("alarma"); void document.body.offsetWidth; document.body.classList.add("alarma");
+  if(navigator.vibrate) navigator.vibrate(200);
+}
+setInterval(()=>{ if(inicio&&!fin){ const s=Math.floor((Date.now()-inicio)/1000); $("crono").textContent=String(s/60|0).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); } },500);
+$("empezar").onclick = () => {
+  agente=$("alias").value.trim()||"Agente"; inicio=Date.now(); audioOn();
+  $("hud").style.display="flex"; $("radio").style.display="block"; ir("n1");
+};
+
+/* ---- Nivel 1: cables ---- */
+// lados: 1 arriba, 2 derecha, 4 abajo, 8 izquierda
+const SOL=[10,12,6, 6,9,12, 3,10,10];
+const RUTA=[0,1,4,3,6,7,8];
+let piezas=[];
+const rotar = m => ((m<<1)|(m>>3))&15;
+function formas(){
+  // la ruta correcta se deduce de las casillas vecinas; el resto es señuelo
+  const s=SOL.slice();
+  RUTA.forEach((c,i)=>{
+    const lado=o=>o===-3?1:o===1?2:o===3?4:8;
+    const a=i?lado(RUTA[i-1]-c):8, b=i<RUTA.length-1?lado(RUTA[i+1]-c):2;
+    s[c]=a|b;
+  });
+  return s;
+}
+function iniciarCables(){
+  const s=formas(); $("candado").textContent="🔒"; $("cables").innerHTML="";
+  piezas=s.map((m,i)=>{
+    let r=1+Math.random()*3|0; const p={m,giro:0};
+    while(r--){ p.m=rotar(p.m); }
+    const b=document.createElement("button");
+    let d=""; if(m&1)d+="M50 50V0"; if(m&2)d+="M50 50H100"; if(m&4)d+="M50 50V100"; if(m&8)d+="M50 50H0";
+    b.innerHTML=`<svg viewBox="0 0 100 100"><path d="${d}"/></svg>`;
+    let t=m; while(t!==p.m){ t=rotar(t); p.giro+=90; }
+    b.firstChild.style.transform=`rotate(${p.giro}deg)`;
+    b.onclick=()=>{ if(nivel!=="n1")return; p.m=rotar(p.m); p.giro+=90; b.firstChild.style.transform=`rotate(${p.giro}deg)`; beep(400,.05); energia(); };
+    p.b=b; $("cables").appendChild(b); return p;
+  });
+  energia();
+}
+function energia(){
+  const on=new Set(), cola=piezas[0].m&8?[0]:[];
+  while(cola.length){
+    const i=cola.pop(); if(on.has(i))continue; on.add(i);
+    const m=piezas[i].m, x=i%3;
+    [[1,-3,4,i>2],[2,1,8,x<2],[4,3,1,i<6],[8,-1,2,x>0]].forEach(([l,o,op,ok])=>{ if(ok&&m&l&&piezas[i+o].m&op) cola.push(i+o); });
+  }
+  piezas.forEach((p,i)=>p.b.classList.toggle("luz",on.has(i)));
+  if(on.has(8)&&piezas[8].m&2){ $("candado").textContent="🔓"; pasar("n2","m1"); }
+}
+
+$("ayuda").onclick=()=>{
+  if(nivel!=="n1") return;
+  const s=formas(), i=RUTA.find(i=>piezas[i].m!==s[i]);
+  while(i!==undefined&&nivel==="n1"&&piezas[i].m!==s[i]) piezas[i].b.click();
+};
+
+/* ---- Control de movimiento compartido ---- */
+const teclas={};
+addEventListener("keydown",e=>{ if(e.key.startsWith("Arrow")&&e.target.tagName!=="INPUT"){ teclas[e.key]=1; e.preventDefault(); } });
+addEventListener("keyup",e=>delete teclas[e.key]);
+let dedo=null;
+function posicion(c,e){ const r=c.getBoundingClientRect(); return {x:(e.clientX-r.left)*c.width/r.width, y:(e.clientY-r.top)*c.height/r.height}; }
+["c2","c3","c4"].forEach(id=>{
+  const c=$(id);
+  c.addEventListener("pointerdown",e=>{ c.setPointerCapture(e.pointerId); dedo=posicion(c,e); if(id==="c4") tocarDespacho(dedo); });
+  c.addEventListener("pointermove",e=>{ if(dedo||id==="c4") dedo=posicion(c,e); });
+  c.addEventListener("pointerup",()=>{ if(id!=="c4") dedo=null; });
+});
+function mover(j,vel,dt){
+  let dx=(teclas.ArrowRight||0)-(teclas.ArrowLeft||0), dy=(teclas.ArrowDown||0)-(teclas.ArrowUp||0);
+  if(dedo){ dx=dedo.x-j.x; dy=dedo.y-j.y; if(Math.hypot(dx,dy)<6) dx=dy=0; }
+  const l=Math.hypot(dx,dy); if(!l) return;
+  j.x=Math.max(14,Math.min(386,j.x+dx/l*vel*dt)); j.y=Math.max(14,Math.min(446,j.y+dy/l*vel*dt));
+}
+function bucle(id,paso){
+  let antes=performance.now();
+  requestAnimationFrame(function f(t){ if(nivel!==id)return; const dt=Math.min(.04,Math.max(0,(t-antes)/1000)); antes=t; paso(dt,t/1000); if(nivel===id) requestAnimationFrame(f); });
+}
+const emoji=(g,t,x,y,s=28)=>{ g.font=s+"px sans-serif"; g.textAlign="center"; g.textBaseline="middle"; g.fillStyle="#fff"; g.fillText(t,x,y); };
+
+/* ---- Nivel 2: jardín con guardias ---- */
+const ARBUSTOS=[[90,350],[300,300],[200,220],[80,150],[320,120]];
+let jugador, tarjeta, guardias;
+function iniciarJardin(){
+  dedo=null; jugador={x:200,y:430}; tarjeta=false;
+  guardias=[{y:290,x:60,d:1,v:65,a:Math.PI/2},{y:140,x:340,d:-1,v:80,a:Math.PI/2}];
+  const g=$("c2").getContext("2d");
+  bucle("n2",(dt,t)=>{
+    mover(jugador,110,dt);
+    const oculto=ARBUSTOS.some(([x,y])=>Math.hypot(x-jugador.x,y-jugador.y)<28);
+    g.fillStyle="#0b1d17"; g.fillRect(0,0,400,460);
+    g.strokeStyle="#12302466"; for(let i=0;i<460;i+=40){ g.beginPath(); g.moveTo(0,i); g.lineTo(400,i); g.stroke(); }
+    let visto=false;
+    guardias.forEach((u,i)=>{
+      u.x+=u.d*u.v*dt; if(u.x>350)u.d=-1; if(u.x<50)u.d=1;
+      u.a=Math.PI/2+Math.sin(t*1.3+i*2)*1.2;
+      g.fillStyle="#ffe45a33"; g.beginPath(); g.moveTo(u.x,u.y); g.arc(u.x,u.y,105,u.a-.45,u.a+.45); g.fill();
+      emoji(g,"💂",u.x,u.y);
+      const dist=Math.hypot(jugador.x-u.x,jugador.y-u.y);
+      let dif=Math.atan2(jugador.y-u.y,jugador.x-u.x)-u.a; dif=Math.atan2(Math.sin(dif),Math.cos(dif));
+      if(!oculto&&(dist<22||(dist<105&&Math.abs(dif)<.45))) visto=true;
+    });
+    emoji(g,"🚪",200,28,38); if(!tarjeta) emoji(g,"💳",352,205);
+    emoji(g,"🥷",jugador.x,jugador.y);
+    ARBUSTOS.forEach(([x,y])=>{ g.globalAlpha=.75; emoji(g,"🌳",x,y,46); g.globalAlpha=1; });
+    if(visto){ alarma(); aviso("m2","¡Te vieron! Vuelves a la entrada.","mal"); jugador={x:200,y:430}; dedo=null; return; }
+    if(!tarjeta&&Math.hypot(jugador.x-352,jugador.y-205)<26){ tarjeta=true; beep(1000,.2); aviso("m2","💳 Tarjeta obtenida. ¡A la puerta!","bien"); }
+    if(Math.hypot(jugador.x-200,jugador.y-28)<30){
+      if(tarjeta) pasar("n3","m2"); else aviso("m2","Puerta cerrada: necesitas la tarjeta.","mal");
+    }
+  });
+}
+
+/* ---- Nivel 3: láseres ---- */
+let corredor, control;
+function iniciarLaser(){
+  dedo=null; corredor={x:200,y:430}; control=430;
+  const g=$("c3").getContext("2d");
+  bucle("n3",(dt,t)=>{
+    mover(corredor,120,dt);
+    g.fillStyle="#120a14"; g.fillRect(0,0,400,460);
+    g.fillStyle="#123826"; g.fillRect(0,215,400,30);
+    emoji(g,"PUNTO SEGURO",200,230,12); emoji(g,"🚪",200,24,36);
+    let toca=false;
+    const rayo=(x1,y,x2)=>{
+      g.strokeStyle="#ff2d4a"; g.lineWidth=4; g.shadowColor="#ff2d4a"; g.shadowBlur=14;
+      g.beginPath(); g.moveTo(x1,y); g.lineTo(x2,y); g.stroke(); g.shadowBlur=0;
+      if(Math.abs(corredor.y-y)<11&&corredor.x>x1-8&&corredor.x<x2+8) toca=true;
+    };
+    // rayos con hueco móvil
+    [[370,1.1,0],[290,1.5,2],[110,1.8,4]].forEach(([y,v,f])=>{ const h=200+Math.sin(t*v+f)*130; rayo(0,y,h-45); rayo(h+45,y,400); });
+    // rayos intermitentes
+    [[330,0],[170,1.2],[70,2.1]].forEach(([y,f])=>{
+      if((t+f)%2.6<1.4) rayo(0,y,400);
+      else { g.fillStyle="#ff2d4a55"; g.fillRect(0,y,6,2); g.fillRect(394,y,6,2); }
+    });
+    emoji(g,"🥷",corredor.x,corredor.y,24);
+    if(corredor.y<240&&corredor.y>215) control=230;
+    if(toca){ alarma(); aviso("m3","¡Tocaste un láser!","mal"); corredor={x:200,y:control}; dedo=null; return; }
+    if(corredor.y<45) pasar("n4","m3");
+  });
+}
+
+/* ---- Nivel 4: despacho ---- */
+const OBJETOS=[["🖼️",70,60],["🕰️",320,50],["🪴",200,130],["📚",60,220],["🏺",330,200],["🧸",110,340],["☕",250,280],["🎩",340,360],["🎻",200,380]];
+let fusibles, bateria;
+function iniciarDespacho(){
+  dedo={x:200,y:210}; bateria=100;
+  const lugares=OBJETOS.map((_,i)=>i).sort(()=>Math.random()-.5).slice(0,3);
+  fusibles=OBJETOS.map((_,i)=>({tiene:lugares.includes(i),abierto:false}));
+  const g=$("c4").getContext("2d");
+  bucle("n4",(dt)=>{
+    bateria-=dt*1.6;
+    if(bateria<=0){ bateria=100; alarma(); aviso("m4","Batería agotada: cambiaste de pilas, pero sonó la alarma.","mal"); }
+    g.fillStyle="#2a2030"; g.fillRect(0,0,400,420);
+    OBJETOS.forEach(([e,x,y],i)=>emoji(g,fusibles[i].abierto?(fusibles[i].tiene?"🔋":"✖️"):e,x,y,38));
+    const luz=g.createRadialGradient(dedo.x,dedo.y,35,dedo.x,dedo.y,40+bateria*.6);
+    luz.addColorStop(0,"#0000"); luz.addColorStop(1,"#000000fa"); g.fillStyle=luz; g.fillRect(0,0,400,420);
+    g.fillStyle=bateria>30?"#4dffa6":"#ff5c6c"; g.fillRect(10,402,bateria*1.5,8);
+    emoji(g,"🔋 "+fusibles.filter(f=>f.abierto&&f.tiene).length+"/3",350,400,18);
+  });
+}
+function tocarDespacho(p){
+  if(nivel!=="n4") return;
+  const i=OBJETOS.findIndex(([,x,y])=>Math.hypot(p.x-x,p.y-y)<30);
+  if(i<0||fusibles[i].abierto) return;
+  fusibles[i].abierto=true;
+  if(fusibles[i].tiene){ beep(1000,.2); aviso("m4","¡Fusible encontrado!","bien"); } else { beep(180,.2); aviso("m4","Aquí no hay nada...","mal"); }
+  if(fusibles.filter(f=>f.abierto&&f.tiene).length===3) pasar("caja","m4");
+}
+
+/* ---- Caja fuerte ---- */
+let codigo="", filtro=0, giro=0, ocupado=false;
+function avanzarCaja(){ $("leds").children[filtro].classList.add("ok"); filtro++; giro+=220; $("rueda").style.transform=`rotate(${giro}deg)`; exito(); }
+function fallo(t){ $("fuerte").classList.remove("tiembla"); void $("fuerte").offsetWidth; $("fuerte").classList.add("tiembla"); alarma(); aviso("m5",t,"mal"); }
+function verPista(i){ $("pista").hidden=!PISTAS[i]; $("pista").onclick=()=>aviso("m5","💡 "+PISTAS[i]); }
+function tecla(t){
+  if(ocupado||filtro) return;
+  if(t==="C") codigo=""; else if(t==="⌫") codigo=codigo.slice(0,-1);
+  else if(codigo.length<4){ codigo+=t; giro+=36; $("rueda").style.transform=`rotate(${giro}deg)`; }
+  beep(700,.06); aviso("m5",""); $("visor").textContent=codigo.padEnd(4,"_");
+  if(codigo.length<4) return;
+  ocupado=true;
+  setTimeout(()=>{
+    ocupado=false;
+    if(codigo===CODIGO){ avanzarCaja(); $("paso1").hidden=true; $("paso2").hidden=false; preguntar(); aviso("m5","✔ Código correcto","bien"); }
+    else { fallo("Código incorrecto"); codigo=""; $("visor").textContent="____"; }
+  },300);
+}
+["1","2","3","4","5","6","7","8","9","C","0","⌫"].forEach(t=>{ const b=document.createElement("button"); b.type="button"; b.textContent=t; b.onclick=()=>tecla(t); $("teclado").appendChild(b); });
+addEventListener("keydown",e=>{ if(nivel!=="caja")return; if(/^\d$/.test(e.key)&&!filtro) tecla(e.key); if(e.key==="Backspace"&&!filtro) tecla("⌫"); });
+function preguntar(){
+  $("pregunta").textContent=filtro===1?"Filtro 2 de 3: ingresa el color favorito del propietario":"Filtro 3 de 3: ingresa el nombre de la esposa";
+  $("respuesta").value=""; verPista(filtro);
+}
+function verificar(){
+  if(filtro<1||filtro>2) return;
+  const r=limpiar($("respuesta").value);
+  if(!(filtro===1?COLORES:ESPOSA).includes(r)) return fallo("Respuesta incorrecta");
+  avanzarCaja();
+  if(filtro===2){ preguntar(); return aviso("m5","✔ Correcto","bien"); }
+  $("respuesta").blur(); aviso("m5","🔓 ¡CAJA ABIERTA!","bien"); $("fuerte").classList.add("abierta");
+  setTimeout(()=>ir("compu"),2100);
+}
+// Sin <form>: algunas vistas previas bloquean el envío de formularios
+$("verificar").onclick=verificar;
+$("respuesta").addEventListener("keydown",e=>{ if(e.key==="Enter") verificar(); });
+
+/* ---- Computadora ---- */
+function final(){
+  fin=Date.now();
+  $("resumen").textContent=`Tiempo: ${$("crono").textContent} · Alarmas activadas: ${alarmas}`;
+  $("reloj").textContent=new Date().toLocaleTimeString("es-MX",{hour:"2-digit",minute:"2-digit"});
+}
+let ultimo=0;
+function abrirCarpeta(){
+  if(!/^https?:\/\//.test(ENLACE_DRIVE)) return aviso("m6","Falta pegar el enlace de Drive en el código.","mal");
+  aviso("m6","Abriendo Misterio...","bien");
+  $("enlace").href=ENLACE_DRIVE; $("enlace").hidden=false;
+  window.open(ENLACE_DRIVE,"_blank","noopener");
+}
+$("carpeta").onclick=e=>{
+  e.stopPropagation(); $("carpeta").classList.add("sel");
+  const a=Date.now(); if(a-ultimo<500||e.detail===0){ ultimo=0; abrirCarpeta(); } else ultimo=a;
+};
+$("escritorio").onclick=()=>$("carpeta").classList.remove("sel");
+</script>
+</body>
+</html>
